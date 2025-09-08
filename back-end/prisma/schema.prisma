@@ -45,7 +45,7 @@ model SalesItem{
   price Float
   subtotal Float
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  product Product  @relation(fields: [productId], references: [id])
+  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([saleId])
   @@index([productId])

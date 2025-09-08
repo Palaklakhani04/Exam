@@ -7,7 +7,7 @@ export const add = async (req, res) => {
     const { error } = saleSchema.validate(req.body);
     if (error) throw new Error(message.ERROR.PRODUCT.INVALIDE_INPUT);
 
-    const { name, userId, address, phone, items } = req.body;
+    const { name, userId = 1, address, phone, items } = req.body;
 
     let total = 0;
     let salesItems = [];
@@ -20,7 +20,7 @@ export const add = async (req, res) => {
       if (!product) {
         return res.status(404).json({
           success: false,
-          message: "Product not found",
+          message: message.ERROR.PRODUCT.NOT_FOUND,
         });
       }
 
@@ -31,7 +31,6 @@ export const add = async (req, res) => {
         });
       }
 
-      // update product stock
       await prisma.product.update({
         where: { id: product.id },
         data: { quantityInStock: product.quantityInStock - item.quantity },
@@ -48,7 +47,6 @@ export const add = async (req, res) => {
       });
     }
 
-    // create sale
     const sale = await prisma.sale.create({
       data: {
         name,
@@ -59,7 +57,6 @@ export const add = async (req, res) => {
       },
     });
 
-    // create sale items
     await prisma.salesItem.createMany({
       data: salesItems.map((item) => ({
         ...item,
@@ -122,7 +119,6 @@ export const getById = async (req, res) => {
       message: "data fetched successfully",
     });
   } catch (error) {
-    console.log(error);
     return res.status(500).json({
       success: false,
       message: message.ERROR.SERVER,

@@ -8,50 +8,50 @@ export const checkIfExists = (name) => {
     })
 } 
 
-
-// export const product = await prisma.product.create({
-//       data: {
-//         name,
-//         description,
-//         price: parseFloat(price),
-//         productImage: toDataUri(req.file?.path),
-//         quantityInStock: parseFloat(quantityInStock),
-//       },
-//     });
-
-
-export const updateStock = async (quantityInStock, type , productId) => {
-    const product = await prisma.product.findFirst({
-        where: {
-        id: Number(productId),
-        },
+export const createProduct = async(name, description, price, quantityInStock , image) => {
+  const productData = await prisma.product.create({
+      data: {
+        name,
+        description,
+        price: parseFloat(price),
+        productImage: toDataUri(image),
+        quantityInStock: parseFloat(quantityInStock),
+      },
     });
 
-  if (!product) throw new Error("Product not found!");
-
-  let updatedStock;
-
-  if (type === "Increase") {
-    updatedStock = product.quantityInStock + quantityInStock;
-  } else if (type === "Decrease") {
-    if (product.quantityInStock < quantityInStock || product.quantityInStock == quantityInStock) {
-      throw new Error("Not enough stock to decrease!");
-    }
-    updatedStock = product.quantityInStock - quantityInStock;
-  }
-
-  const stockUpdate = await prisma.product.update({
-    where: {
-      id: Number(productId),
-    },
-    data: {
-      quantityInStock: updatedStock,
-    },
-  });
-
-  return stockUpdate ? true : false;
-
+    return productData
 }
 
 
 
+export const updateProductDetail = async(id, name, description, price, quantityInStock ) => {
+  const ProductData = await prisma.product.update({
+            where:{
+                id: Number(id)
+            },
+            data:{
+                name,
+                description,
+                price: parseFloat(price),
+                quantityInStock: parseFloat(quantityInStock)
+            }
+        })
+    return ProductData
+}
+
+
+export const getProductByIdData = async (id) => {
+    return await prisma.product.findFirst({
+            where: {
+                id: Number(id)
+            },
+        })
+} 
+
+export const deleteProductByIdData = async (id) => {
+    return await prisma.product.delete({
+                where: {
+                    id: Number(id)
+                },
+            })
+} 

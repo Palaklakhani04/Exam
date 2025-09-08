@@ -20,5 +20,4 @@ export function toDataUri(imgPath) {
 }
 
 
-
 export const upload = multer({storage: storage})

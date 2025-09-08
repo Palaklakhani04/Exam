@@ -2,31 +2,21 @@
 import prisma from "../config/dbConnction.js";
 import { message } from "../lib/response.js";
 import { toDataUri } from "../lib/upload.js";
-import { productSchema, updateProductSchema, UpdateStockSchema } from "../lib/validation.js";
-import { checkIfExists,  updateStock } from "../services/product.js";
+import { productSchema, updateProductSchema} from "../lib/validation.js";
+import { checkIfExists, createProduct, deleteProductByIdData, getProductByIdData, updateProductDetail } from "../services/product.js";
 
 export const addProduct = async (req, res) => {
   try {
-
     const { error } = productSchema.validate(req.body);
     if (error) throw new Error(message.ERROR.PRODUCT.INVALIDE_INPUT);
 
     const { name, description, price, quantityInStock } = req.body;
+    const image = (req.file?.path)
 
     const isExists = await checkIfExists(name);
     if (isExists) throw new Error(message.ERROR.PRODUCT.EXISTS);
 
-    const product = await prisma.product.create({
-      data: {
-        name,
-        description,
-        price: parseFloat(price),
-        productImage: toDataUri(req.file?.path),
-        quantityInStock: parseFloat(quantityInStock),
-      },
-    });
-
-
+    const product = await createProduct(name, description, price, quantityInStock, image)
     return res.status(201).json({
       success: true,
       product,
@@ -103,23 +93,12 @@ export const updateProduct = async (req, res) => {
         const { error } = updateProductSchema.validate(req.body);
         if (error) throw new Error(message.ERROR.PRODUCT.INVALIDE_INPUT);
 
-        const {name , description, price } = req.body
+        const {name , description, price, quantityInStock } = req.body
         const { id } =req.params
 
-        const updateProductData = await prisma.product.update({
-            where:{
-                id: Number(id)
-            },
-            data:{
-                name,
-                description,
-                price: parseFloat(price)
-            }
-        })
+        const updateProductData = await updateProductDetail(id,name , description, price, quantityInStock )
 
         if(! updateProductData ) throw new error(message.ERROR.PRODUCT.INVALIDE_INPUT)
-
-        console.log( updateProductData)
 
         return res.status(201).json({
         success: true,
@@ -139,11 +118,7 @@ export const getProductById = async (req, res) => {
     try {
         const { id } = req.params
 
-        const product = await prisma.product.findFirst({
-            where: {
-                id: Number(id)
-            },
-        })
+        const product = await getProductByIdData(id)
 
         if(!product) throw new Error(message.ERROR.PRODUCT.NOT_FOUND)
 
@@ -166,11 +141,7 @@ export const deleteProductById = async (req, res) => {
     try {
         const { id } = req.params
 
-        const product = await prisma.product.delete({
-            where: {
-                id: Number(id)
-            },
-        })
+        const product = await deleteProductByIdData(id)
 
         if(!product) throw new Error(message.ERROR.PRODUCT.NOT_FOUND)
 
@@ -187,28 +158,3 @@ export const deleteProductById = async (req, res) => {
     }
 }
 
-export const updateStockQuantity = async (req, res) => {
-     try {
-        const { error } = UpdateStockSchema.validate(req.body);
-        if (error) throw new Error(message.ERROR.PRODUCT.INVALIDE_INPUT);
-
-        const { quantityInStock, type } = req.body
-        const { productId } = req.params
-
-        const updateProductStockData = await updateStock(quantityInStock, type ,productId)
-
-        if(! updateProductStockData ) throw new error(message.ERROR.PRODUCT.INVALIDE_INPUT)
-
-        return res.status(201).json({
-        success: true,
-        message: message.PRODUCT.UPDATED,
-        });
-
-    } catch (error) {
-        console.log(error)
-        return res.status(500).json({
-            message: message.ERROR.SERVER,
-            error: error.message
-        })
-    }
-}
